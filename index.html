@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Design Editor</title>
+    <link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="dark">
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-text" id="loadingText">Give shapes to your imagination</div>
+    </div>
+
+    <div class="app-container">
+        <!-- Toolbar -->
+        <div class="toolbar" id="toolbar">
+            <button class="tool-btn active" data-tool="select" title="Select (V)">→</button>
+            <button class="tool-btn" data-tool="rectangle" title="Rectangle (R)">▭</button>
+            <button class="tool-btn" data-tool="circle" title="Circle (C)">●</button>
+            <button class="tool-btn" data-tool="triangle" title="Triangle (T)">▲</button>
+            <button class="tool-btn" data-tool="pentagon" title="Pentagon (P)">⬠</button>
+            <button class="tool-btn" data-tool="hexagon" title="Hexagon (H)">⬡</button>
+            <button class="tool-btn" data-tool="star" title="Star (S)">★</button>
+            <button class="tool-btn" data-tool="text" title="Text (X)">T</button>
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="canvas-container">
+            <div class="canvas-header">
+                <div class="canvas-controls">
+                    <button class="header-btn" onclick="undo()" id="undoBtn" disabled>↶ Undo</button>
+                    <button class="header-btn" onclick="redo()" id="redoBtn" disabled>↷ Redo</button>
+                    <button class="header-btn" onclick="removeAllElements()" id="removeAllBtn">🗑 Clear All</button>
+                    <button class="header-btn" onclick="saveLayout()">💾 Save</button>
+                    <button class="header-btn" onclick="loadLayout()">📂 Load</button>
+                    <button class="header-btn" onclick="exportJSON()">⬇ JSON</button>
+                    <button class="header-btn" onclick="exportHTML()">⬇ HTML</button>
+                    <button class="header-btn theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙</button>
+                </div>
+                <div class="header-info">
+                    <span>Canvas: <span id="canvasSize">800 × 600</span></span>
+                </div>
+            </div>
+            <div class="canvas-wrapper">
+                <div class="canvas" id="canvas">
+                    <div class="resize-handle" id="canvasResizeHandle"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="right-panel" id="rightPanel">
+            <div class="panel-section">
+                <div class="panel-title">Canvas Settings</div>
+                <div class="property-group">
+                    <div class="property-label">Background Color</div>
+                    <input type="color" class="property-input" id="canvasColorPicker" value="#ffffff">
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <div class="panel-title">Properties</div>
+                <div id="propertiesPanel">
+                    <div style="text-align: center; color: var(--text-secondary); padding: 20px;">
+                        No element selected
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel-section scrollable">
+                <div class="panel-title">Layers</div>
+                <div class="layers-list" id="layersList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tooltip for hover -->
+    <div class="element-tooltip" id="elementTooltip"></div>
+
+    <script src="./src/app.js"></script>
+    <script src="./src/element.js"></script>
+    <script src="./src/layers.js"></script>
+    <script src="./src/theme.js"></script>
+</body>
+</html>

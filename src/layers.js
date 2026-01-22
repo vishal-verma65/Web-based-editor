@@ -1,6 +1,13 @@
 // Layers panel management
+import { getElements, setElements, getSelectedElement, selectElement as selectElementApp, deselectAll as deselectAllApp, saveState } from './app.js';
+import { createHandles, updateProperties } from './element.js';
 
-function updateLayers() {
+const layersList = document.getElementById('layersList');
+
+export function updateLayers() {
+    const elements = getElements();
+    const selectedElement = getSelectedElement();
+    
     layersList.innerHTML = '';
     
     const sortedElements = [...elements].sort((a, b) => b.zIndex - a.zIndex);
@@ -22,17 +29,38 @@ function updateLayers() {
                 <span class="layer-name">${element.type} ${element.id.split('-')[1]} ${lockIcon}</span>
             </div>
             <div class="layer-actions">
-                <button class="layer-btn" onclick="moveLayer('${element.id}', 'up')" title="Bring forward">▲</button>
-                <button class="layer-btn" onclick="moveLayer('${element.id}', 'down')" title="Send backward">▼</button>
-                <button class="layer-btn" onclick="toggleLayerLock('${element.id}')" title="${element.locked ? 'Unlock' : 'Lock'}">${element.locked ? '🔒' : '🔓'}</button>
-                <button class="layer-btn" onclick="deleteElement('${element.id}')" title="Delete">✕</button>
+                <button class="layer-btn layer-move-up" data-id="${element.id}" title="Bring forward">▲</button>
+                <button class="layer-btn layer-move-down" data-id="${element.id}" title="Send backward">▼</button>
+                <button class="layer-btn layer-toggle-lock" data-id="${element.id}" title="${element.locked ? 'Unlock' : 'Lock'}">${element.locked ? '🔒' : '🔓'}</button>
+                <button class="layer-btn layer-delete" data-id="${element.id}" title="Delete">✕</button>
             </div>
         `;
         
         item.addEventListener('click', (e) => {
             if (!e.target.classList.contains('layer-btn')) {
-                selectElement(element.id);
+                selectElementApp(element.id);
             }
+        });
+        
+        // Add event listeners to buttons
+        item.querySelector('.layer-move-up').addEventListener('click', (e) => {
+            e.stopPropagation();
+            moveLayer(element.id, 'up');
+        });
+        
+        item.querySelector('.layer-move-down').addEventListener('click', (e) => {
+            e.stopPropagation();
+            moveLayer(element.id, 'down');
+        });
+        
+        item.querySelector('.layer-toggle-lock').addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLayerLock(element.id);
+        });
+        
+        item.querySelector('.layer-delete').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteElement(element.id);
         });
         
         layersList.appendChild(item);
@@ -53,6 +81,7 @@ function getLayerIcon(type) {
 }
 
 function moveLayer(id, direction) {
+    const elements = getElements();
     const element = elements.find(el => el.id === id);
     if (!element) return;
     
@@ -82,6 +111,8 @@ function moveLayer(id, direction) {
 }
 
 function toggleLayerLock(id) {
+    const elements = getElements();
+    const selectedElement = getSelectedElement();
     const element = elements.find(el => el.id === id);
     if (!element) return;
     
@@ -107,13 +138,18 @@ function toggleLayerLock(id) {
     saveState();
 }
 
-function deleteElement(id) {
-    elements = elements.filter(el => el.id !== id);
+export function deleteElement(id) {
+    const elements = getElements();
+    const selectedElement = getSelectedElement();
+    
+    const newElements = elements.filter(el => el.id !== id);
+    setElements(newElements);
+    
     const el = document.getElementById(id);
     if (el) el.remove();
     
     if (selectedElement && selectedElement.id === id) {
-        deselectAll();
+        deselectAllApp();
     }
     
     updateLayers();

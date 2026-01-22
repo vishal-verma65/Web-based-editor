@@ -1,6 +1,6 @@
 // Theme Management with localStorage persistence
 
-function toggleTheme() {
+export function toggleTheme() {
     const body = document.body;
     const themeBtn = document.getElementById('themeBtn');
     
@@ -21,7 +21,7 @@ function saveThemePreference(theme) {
     localStorage.setItem('themePreference', theme);
 }
 
-function loadThemePreference() {
+export function loadThemePreference() {
     const savedTheme = localStorage.getItem('themePreference');
     const body = document.body;
     const themeBtn = document.getElementById('themeBtn');
@@ -44,9 +44,8 @@ function loadThemePreference() {
 }
 
 // Apply theme preference on page load
-document.addEventListener('DOMContentLoaded', () => {
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadThemePreference);
+} else {
     loadThemePreference();
-});
-
-// Initialize theme immediately to prevent flash
-loadThemePreference();
+}

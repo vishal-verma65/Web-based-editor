@@ -29,14 +29,14 @@
         <div class="canvas-container">
             <div class="canvas-header">
                 <div class="canvas-controls">
-                    <button class="header-btn" onclick="undo()" id="undoBtn" disabled>↶ Undo</button>
-                    <button class="header-btn" onclick="redo()" id="redoBtn" disabled>↷ Redo</button>
-                    <button class="header-btn" onclick="removeAllElements()" id="removeAllBtn">🗑 Clear All</button>
-                    <button class="header-btn" onclick="saveLayout()">💾 Save</button>
-                    <button class="header-btn" onclick="loadLayout()">📂 Load</button>
-                    <button class="header-btn" onclick="exportJSON()">⬇ JSON</button>
-                    <button class="header-btn" onclick="exportHTML()">⬇ HTML</button>
-                    <button class="header-btn theme-toggle" onclick="toggleTheme()" id="themeBtn">🌙</button>
+                    <button class="header-btn" id="undoBtn" disabled>↶ Undo</button>
+                    <button class="header-btn" id="redoBtn" disabled>↷ Redo</button>
+                    <button class="header-btn" id="removeAllBtn">🗑 Clear All</button>
+                    <button class="header-btn" id="saveBtn">💾 Save</button>
+                    <button class="header-btn" id="loadBtn">📂 Load</button>
+                    <button class="header-btn" id="exportJSONBtn">⬇ JSON</button>
+                    <button class="header-btn" id="exportHTMLBtn">⬇ HTML</button>
+                    <button class="header-btn theme-toggle" id="themeBtn">🌙</button>
                 </div>
                 <div class="header-info">
                     <span>Canvas: <span id="canvasSize">800 × 600</span></span>
@@ -78,9 +78,6 @@
     <!-- Tooltip for hover -->
     <div class="element-tooltip" id="elementTooltip"></div>
 
-    <script src="./src/app.js"></script>
-    <script src="./src/element.js"></script>
-    <script src="./src/layers.js"></script>
-    <script src="./src/theme.js"></script>
+    <script type="module" src="/src/main.js"></script>
 </body>
 </html>

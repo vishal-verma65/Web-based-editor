@@ -1,3 +1,8 @@
+// App core functionality with proper exports
+import { createElement, updateProperties, toggleLockElement, deleteSelected } from './element.js';
+import { updateLayers } from './layers.js';
+import { loadThemePreference } from './theme.js';
+
 // Loading animation
 const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const targetText = 'Give shapes to your imagination';
@@ -22,25 +27,70 @@ function scrambleText() {
 
 scrambleText();
 
-// State management
-let elements = [];
-let selectedElement = null;
-let currentTool = 'select';
-let nextId = 1;
-let isDragging = false;
-let isResizing = false;
-let isRotating = false;
-let resizeHandle = null;
-let dragStart = { x: 0, y: 0 };
-let elementStart = { x: 0, y: 0, width: 0, height: 0, rotation: 0 };
-let rotationCenter = { x: 0, y: 0 };
+// State management - exported for use in other modules
+export let elements = [];
+export let selectedElement = null;
+export let currentTool = 'select';
+export let nextId = 1;
+export let isDragging = false;
+export let isResizing = false;
+export let isRotating = false;
+export let resizeHandle = null;
+export let dragStart = { x: 0, y: 0 };
+export let elementStart = { x: 0, y: 0, width: 0, height: 0, rotation: 0 };
+export let rotationCenter = { x: 0, y: 0 };
+
+// Setters for state that needs to be modified from other modules
+export function setElements(newElements) {
+    elements = newElements;
+}
+
+export function setSelectedElement(element) {
+    selectedElement = element;
+}
+
+export function setCurrentTool(tool) {
+    currentTool = tool;
+}
+
+export function setNextId(id) {
+    nextId = id;
+}
+
+export function setIsDragging(value) {
+    isDragging = value;
+}
+
+export function setIsResizing(value) {
+    isResizing = value;
+}
+
+export function setIsRotating(value) {
+    isRotating = value;
+}
+
+export function setResizeHandle(handle) {
+    resizeHandle = handle;
+}
+
+export function setDragStart(value) {
+    dragStart = value;
+}
+
+export function setElementStart(value) {
+    elementStart = value;
+}
+
+export function setRotationCenter(value) {
+    rotationCenter = value;
+}
 
 // Undo/Redo
 let history = [];
 let historyIndex = -1;
 const MAX_HISTORY = 50;
 
-function saveState() {
+export function saveState() {
     history = history.slice(0, historyIndex + 1);
     history.push(JSON.parse(JSON.stringify(elements)));
     
@@ -53,7 +103,7 @@ function saveState() {
     updateUndoRedoButtons();
 }
 
-function undo() {
+export function undo() {
     if (historyIndex > 0) {
         historyIndex--;
         restoreState(history[historyIndex]);
@@ -61,7 +111,7 @@ function undo() {
     }
 }
 
-function redo() {
+export function redo() {
     if (historyIndex < history.length - 1) {
         historyIndex++;
         restoreState(history[historyIndex]);
@@ -77,14 +127,13 @@ function restoreState(state) {
     updateLayers();
 }
 
-function updateUndoRedoButtons() {
+export function updateUndoRedoButtons() {
     document.getElementById('undoBtn').disabled = historyIndex <= 0;
     document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1;
 }
 
-const canvas = document.getElementById('canvas');
+export const canvas = document.getElementById('canvas');
 const propertiesPanel = document.getElementById('propertiesPanel');
-const layersList = document.getElementById('layersList');
 const canvasColorPicker = document.getElementById('canvasColorPicker');
 
 // Canvas color change
@@ -141,7 +190,7 @@ canvas.addEventListener('click', (e) => {
 });
 
 // Remove all elements
-function removeAllElements() {
+export function removeAllElements() {
     if (elements.length === 0) {
         alert('No elements to remove');
         return;
@@ -241,7 +290,7 @@ document.addEventListener('mouseup', () => {
 });
 
 // Selection
-function selectElement(id) {
+export function selectElement(id) {
     deselectAll();
     selectedElement = elements.find(el => el.id === id);
     
@@ -257,7 +306,7 @@ function selectElement(id) {
     }
 }
 
-function deselectAll() {
+export function deselectAll() {
     selectedElement = null;
     document.querySelectorAll('.element').forEach(el => el.classList.remove('selected'));
     document.querySelectorAll('.handle, .rotate-handle, .rotate-line').forEach(h => h.remove());
@@ -356,7 +405,7 @@ document.addEventListener('mouseup', () => {
 });
 
 // Save and Load
-function saveLayout() {
+export function saveLayout() {
     const data = {
         canvasWidth: canvas.offsetWidth,
         canvasHeight: canvas.offsetHeight,
@@ -367,7 +416,7 @@ function saveLayout() {
     alert('Layout saved successfully!');
 }
 
-function loadLayout() {
+export function loadLayout() {
     const saved = localStorage.getItem('designLayout');
     if (!saved) {
         alert('No saved layout found');
@@ -400,7 +449,7 @@ function loadLayout() {
 }
 
 // Export functions
-function exportJSON() {
+export function exportJSON() {
     const data = {
         canvasWidth: canvas.offsetWidth,
         canvasHeight: canvas.offsetHeight,
@@ -417,7 +466,7 @@ function exportJSON() {
     URL.revokeObjectURL(url);
 }
 
-function exportHTML() {
+export function exportHTML() {
     let html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -467,30 +516,75 @@ function exportHTML() {
     URL.revokeObjectURL(url);
 }
 
-// Initialize
-canvas.style.width = '800px';
-canvas.style.height = '600px';
-
-const saved = localStorage.getItem('designLayout');
-if (saved) {
-    const data = JSON.parse(saved);
-    canvas.style.width = data.canvasWidth + 'px';
-    canvas.style.height = data.canvasHeight + 'px';
-    canvas.style.backgroundColor = data.canvasColor || '#ffffff';
-    canvasColorPicker.value = rgbToHex(data.canvasColor || '#ffffff');
-    document.getElementById('canvasSize').textContent = `${data.canvasWidth} × ${data.canvasHeight}`;
-    elements = data.elements || [];
-    elements.forEach(el => {
-        if (el.locked === undefined) el.locked = false;
-        renderElement(el);
-    });
-    if (elements.length > 0) {
-        const maxId = Math.max(...elements.map(el => parseInt(el.id.split('-')[1])));
-        nextId = maxId + 1;
+// Helper functions needed by export
+function createSVGShape(type, color) {
+    if (type === 'triangle') {
+        return `<svg viewBox="0 0 100 100"><polygon points="50,10 90,90 10,90" fill="${color}"/></svg>`;
+    } else if (type === 'pentagon') {
+        return `<svg viewBox="0 0 100 100"><polygon points="50,5 95,35 80,90 20,90 5,35" fill="${color}"/></svg>`;
+    } else if (type === 'hexagon') {
+        return `<svg viewBox="0 0 100 100"><polygon points="50,5 90,25 90,75 50,95 10,75 10,25" fill="${color}"/></svg>`;
+    } else if (type === 'star') {
+        return `<svg viewBox="0 0 100 100"><polygon points="50,5 61,35 92,35 67,55 78,85 50,65 22,85 33,55 8,35 39,35" fill="${color}"/></svg>`;
     }
-    updateLayers();
+    return '';
 }
 
-loadCanvasSettings();
-saveState();
-updateUndoRedoButtons();
+// Import renderElement from element.js
+import { renderElement, createHandles, updateHandlePositions } from './element.js';
+
+// Initialize
+export function initApp() {
+    canvas.style.width = '800px';
+    canvas.style.height = '600px';
+
+    const saved = localStorage.getItem('designLayout');
+    if (saved) {
+        const data = JSON.parse(saved);
+        canvas.style.width = data.canvasWidth + 'px';
+        canvas.style.height = data.canvasHeight + 'px';
+        canvas.style.backgroundColor = data.canvasColor || '#ffffff';
+        canvasColorPicker.value = rgbToHex(data.canvasColor || '#ffffff');
+        document.getElementById('canvasSize').textContent = `${data.canvasWidth} × ${data.canvasHeight}`;
+        elements = data.elements || [];
+        elements.forEach(el => {
+            if (el.locked === undefined) el.locked = false;
+            renderElement(el);
+        });
+        if (elements.length > 0) {
+            const maxId = Math.max(...elements.map(el => parseInt(el.id.split('-')[1])));
+            nextId = maxId + 1;
+        }
+        updateLayers();
+    }
+
+    loadCanvasSettings();
+    loadThemePreference();
+    saveState();
+    updateUndoRedoButtons();
+}
+
+// Export getters for state that needs to be read from other modules
+export function getElements() {
+    return elements;
+}
+
+export function getSelectedElement() {
+    return selectedElement;
+}
+
+export function getCurrentTool() {
+    return currentTool;
+}
+
+export function getNextId() {
+    return nextId;
+}
+
+export function getCanvas() {
+    return canvas;
+}
+
+export function getPropertiesPanel() {
+    return propertiesPanel;
+}

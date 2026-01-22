@@ -1,9 +1,34 @@
 // Element creation, rendering, and interaction management
+import { 
+    getElements, 
+    setElements,
+    getSelectedElement, 
+    setSelectedElement,
+    getCurrentTool,
+    getNextId,
+    setNextId,
+    setIsDragging,
+    setIsResizing,
+    setIsRotating,
+    setResizeHandle,
+    setDragStart,
+    setElementStart,
+    setRotationCenter,
+    getCanvas,
+    getPropertiesPanel,
+    saveState,
+    selectElement as selectElementApp,
+    deselectAll as deselectAllApp
+} from './app.js';
+import { updateLayers } from './layers.js';
 
 // Create element
-function createElement(type, x, y) {
+export function createElement(type, x, y) {
+    const elements = getElements();
+    const nextId = getNextId();
+    
     const element = {
-        id: `element-${nextId++}`,
+        id: `element-${nextId}`,
         type: type,
         x: Math.max(0, x),
         y: Math.max(0, y),
@@ -17,9 +42,10 @@ function createElement(type, x, y) {
     };
 
     elements.push(element);
+    setNextId(nextId + 1);
     renderElement(element);
     updateLayers();
-    selectElement(element.id);
+    selectElementApp(element.id);
     saveState();
 }
 
@@ -37,7 +63,8 @@ function getDefaultColor(type) {
 }
 
 // Render element
-function renderElement(element) {
+export function renderElement(element) {
+    const canvas = getCanvas();
     const div = document.createElement('div');
     div.className = `element ${element.type}`;
     div.id = element.id;
@@ -84,7 +111,7 @@ function renderElement(element) {
     canvas.appendChild(div);
 }
 
-function createSVGShape(type, color) {
+export function createSVGShape(type, color) {
     if (type === 'triangle') {
         return `<svg viewBox="0 0 100 100"><polygon points="50,10 90,90 10,90" fill="${color}"/></svg>`;
     } else if (type === 'pentagon') {
@@ -102,19 +129,17 @@ function handleElementMouseDown(e, element) {
     if (e.target.classList.contains('handle') || e.target.classList.contains('rotate-handle')) return;
     if (element.locked) {
         e.stopPropagation();
-        selectElement(element.id);
+        selectElementApp(element.id);
         return;
     }
     
     e.stopPropagation();
-    selectElement(element.id);
+    selectElementApp(element.id);
 
-    if (currentTool === 'select') {
-        isDragging = true;
-        dragStart.x = e.clientX;
-        dragStart.y = e.clientY;
-        elementStart.x = element.x;
-        elementStart.y = element.y;
+    if (getCurrentTool() === 'select') {
+        setIsDragging(true);
+        setDragStart({ x: e.clientX, y: e.clientY });
+        setElementStart({ x: element.x, y: element.y });
     }
 }
 
@@ -139,7 +164,7 @@ function showElementTooltip(e, element) {
         tooltip.innerHTML = info;
         tooltip.classList.add('show');
         updateTooltipPosition(e);
-    }, 500); // Show after 500ms hover
+    }, 500);
 }
 
 function updateTooltipPosition(e) {
@@ -151,7 +176,6 @@ function updateTooltipPosition(e) {
     let x = e.clientX + offsetX;
     let y = e.clientY + offsetY;
     
-    // Prevent tooltip from going off-screen
     const tooltipRect = tooltip.getBoundingClientRect();
     if (x + tooltipRect.width > window.innerWidth) {
         x = e.clientX - tooltipRect.width - offsetX;
@@ -170,7 +194,8 @@ function hideElementTooltip() {
 }
 
 // Resize and rotation handles
-function createHandles(element) {
+export function createHandles(element) {
+    const canvas = getCanvas();
     document.querySelectorAll('.handle, .rotate-handle, .rotate-line').forEach(h => h.remove());
     
     const positions = ['nw', 'ne', 'sw', 'se'];
@@ -178,15 +203,17 @@ function createHandles(element) {
         const handle = document.createElement('div');
         handle.className = `handle ${pos}`;
         handle.addEventListener('mousedown', (e) => {
+            const selectedElement = getSelectedElement();
             e.stopPropagation();
-            isResizing = true;
-            resizeHandle = pos;
-            dragStart.x = e.clientX;
-            dragStart.y = e.clientY;
-            elementStart.width = selectedElement.width;
-            elementStart.height = selectedElement.height;
-            elementStart.x = selectedElement.x;
-            elementStart.y = selectedElement.y;
+            setIsResizing(true);
+            setResizeHandle(pos);
+            setDragStart({ x: e.clientX, y: e.clientY });
+            setElementStart({
+                width: selectedElement.width,
+                height: selectedElement.height,
+                x: selectedElement.x,
+                y: selectedElement.y
+            });
         });
         canvas.appendChild(handle);
     });
@@ -194,14 +221,17 @@ function createHandles(element) {
     const rotateHandle = document.createElement('div');
     rotateHandle.className = 'rotate-handle';
     rotateHandle.addEventListener('mousedown', (e) => {
+        const selectedElement = getSelectedElement();
         e.stopPropagation();
-        isRotating = true;
+        setIsRotating(true);
         
         const rect = element.getBoundingClientRect();
-        rotationCenter.x = rect.left + rect.width / 2;
-        rotationCenter.y = rect.top + rect.height / 2;
+        setRotationCenter({
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2
+        });
         
-        elementStart.rotation = selectedElement.rotation;
+        setElementStart({ rotation: selectedElement.rotation });
     });
     canvas.appendChild(rotateHandle);
     
@@ -212,7 +242,8 @@ function createHandles(element) {
     updateHandlePositions();
 }
 
-function updateHandlePositions() {
+export function updateHandlePositions() {
+    const selectedElement = getSelectedElement();
     if (!selectedElement) return;
     
     const handles = {
@@ -254,7 +285,10 @@ function updateHandlePositions() {
 }
 
 // Properties panel
-function updateProperties() {
+export function updateProperties() {
+    const selectedElement = getSelectedElement();
+    const propertiesPanel = getPropertiesPanel();
+    
     if (!selectedElement) {
         propertiesPanel.innerHTML = '<div style="text-align: center; color: var(--text-secondary); padding: 20px;">No element selected</div>';
         return;
@@ -262,7 +296,6 @@ function updateProperties() {
 
     const isText = selectedElement.type === 'text';
     const lockBtnText = selectedElement.locked ? '🔓 Unlock' : '🔒 Lock';
-    const lockBtnClass = selectedElement.locked ? 'lock-btn' : 'lock-btn';
     
     propertiesPanel.innerHTML = `
         <div class="property-group">
@@ -295,10 +328,14 @@ function updateProperties() {
         </div>
         `}
         <div class="property-row" style="gap: 8px;">
-            <button class="header-btn ${lockBtnClass}" onclick="toggleLockElement()" style="flex: 1;">${lockBtnText}</button>
-            <button class="header-btn delete-btn" onclick="deleteSelected()" style="flex: 1;">🗑 Delete</button>
+            <button class="header-btn lock-btn" id="toggleLockBtn" style="flex: 1;">${lockBtnText}</button>
+            <button class="header-btn delete-btn" id="deleteSelectedBtn" style="flex: 1;">🗑 Delete</button>
         </div>
     `;
+
+    // Add event listeners
+    document.getElementById('toggleLockBtn').addEventListener('click', toggleLockElement);
+    document.getElementById('deleteSelectedBtn').addEventListener('click', deleteSelected);
 
     if (!selectedElement.locked) {
         document.getElementById('propX').addEventListener('input', (e) => updateElementProperty('x', parseFloat(e.target.value)));
@@ -316,6 +353,7 @@ function updateProperties() {
 }
 
 function updateElementProperty(prop, value) {
+    const selectedElement = getSelectedElement();
     if (!selectedElement || selectedElement.locked) return;
     
     selectedElement[prop] = value;
@@ -338,7 +376,8 @@ function updateElementProperty(prop, value) {
 }
 
 // Lock/Unlock element
-function toggleLockElement() {
+export function toggleLockElement() {
+    const selectedElement = getSelectedElement();
     if (!selectedElement) return;
     
     selectedElement.locked = !selectedElement.locked;
@@ -358,8 +397,26 @@ function toggleLockElement() {
 }
 
 // Delete element
-function deleteSelected() {
+export function deleteSelected() {
+    const selectedElement = getSelectedElement();
     if (selectedElement) {
         deleteElement(selectedElement.id);
     }
+}
+
+function deleteElement(id) {
+    const elements = getElements();
+    const newElements = elements.filter(el => el.id !== id);
+    setElements(newElements);
+    
+    const el = document.getElementById(id);
+    if (el) el.remove();
+    
+    const selectedElement = getSelectedElement();
+    if (selectedElement && selectedElement.id === id) {
+        deselectAllApp();
+    }
+    
+    updateLayers();
+    saveState();
 }
